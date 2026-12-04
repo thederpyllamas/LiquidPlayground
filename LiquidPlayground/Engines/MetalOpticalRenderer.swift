@@ -367,7 +367,7 @@ final class MetalOpticalRenderer {
         }
         encoder.setFragmentBytes(&u, length: MemoryLayout<MercuryUniforms>.stride, index: 0)
 
-        var safeElements = elements.isEmpty ? [OpticalElementGPU()] : Array(elements.prefix(Int(LP_MAX_ELEMENTS)))
+        let safeElements = elements.isEmpty ? [OpticalElementGPU()] : Array(elements.prefix(Int(LP_MAX_ELEMENTS)))
         safeElements.withUnsafeBytes { raw in
             if let base = raw.baseAddress {
                 encoder.setFragmentBytes(base, length: raw.count, index: 1)

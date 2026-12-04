@@ -14,7 +14,7 @@ final class HapticsEngine {
 
     private let supportsHaptics: Bool = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private let fallbackImpact = UIImpactFeedbackGenerator(style: .light)
-    private var foregroundObserver: NSObjectProtocol?
+    nonisolated(unsafe) private var foregroundObserver: NSObjectProtocol?
 
     init() {
         foregroundObserver = NotificationCenter.default.addObserver(
@@ -37,7 +37,7 @@ final class HapticsEngine {
     func applyConfig(_ newConfig: HapticsConfig) {
         self.config = newConfig
         if !newConfig.isEnabled {
-            stopContinuousDrag()
+            endContinuousDrag()
             engine?.stop(completionHandler: nil)
             isEngineStarted = false
         } else {

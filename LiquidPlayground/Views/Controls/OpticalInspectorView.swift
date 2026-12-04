@@ -23,11 +23,11 @@ struct OpticalInspectorView: View {
             // Mode-Specific Optical Controls
             switch store.opticalMode {
             case .native:
-                nativeControls(bindableStore)
+                NativeControlsSection()
             case .mercury:
-                mercuryControls(bindableStore)
+                MercuryControlsSection()
             case .stainedGlass:
-                stainedControls(bindableStore)
+                StainedControlsSection()
             }
 
             // Playground Motion Mode
@@ -69,26 +69,29 @@ struct OpticalInspectorView: View {
             }
         }
     }
+}
 
-    // MARK: - Engine A: Native Liquid Glass Controls
-    @ViewBuilder
-    private func nativeControls(_ bindableStore: Bindable<SandboxStore>) -> some View {
+private struct NativeControlsSection: View {
+    @Environment(SandboxStore.self) private var store
+
+    var body: some View {
+        @Bindable var bindableStore = store
         GroupBox("Native Liquid Glass") {
             VStack(alignment: .leading, spacing: 10) {
-                sliderRow("Container Merge Radius", value: bindableStore.nativeConfig.containerMergeSpacing, range: 0...120, format: "%.0f pt")
+                OpticalSliderRow("Container Merge Radius", value: $bindableStore.nativeConfig.containerMergeSpacing, range: 0...120, format: "%.0f pt")
 
-                Toggle("Backlit Gel Color-Mixing", isOn: bindableStore.nativeConfig.backlitGelMixing)
+                Toggle("Backlit Gel Color-Mixing", isOn: $bindableStore.nativeConfig.backlitGelMixing)
                     .font(.caption.weight(.semibold))
 
                 if store.nativeConfig.backlitGelMixing {
-                    sliderRow("Gel Glow Radius", value: bindableStore.nativeConfig.backlitGlowRadius, range: 8...56, format: "%.0f pt")
-                    sliderRow("Gel Glow Opacity", value: bindableStore.nativeConfig.backlitGlowOpacity, range: 0.1...1.0, format: "%.0f%%", scale: 100)
+                    OpticalSliderRow("Gel Glow Radius", value: $bindableStore.nativeConfig.backlitGlowRadius, range: 8...56, format: "%.0f pt")
+                    OpticalSliderRow("Gel Glow Opacity", value: $bindableStore.nativeConfig.backlitGlowOpacity, range: 0.1...1.0, format: "%.0f%%", scale: 100)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Morphing Transition")
                         .font(.caption.weight(.medium))
-                    Picker("Transition", selection: bindableStore.nativeConfig.transitionMode) {
+                    Picker("Transition", selection: $bindableStore.nativeConfig.transitionMode) {
                         ForEach(NativeTransitionMode.allCases) { mode in
                             Text(mode.displayName).tag(mode)
                         }
@@ -98,7 +101,6 @@ struct OpticalInspectorView: View {
 
                 Divider()
 
-                // Multi-select Union Welding
                 VStack(alignment: .leading, spacing: 8) {
                     Toggle("Multi-Select for Union Welding", isOn: Binding(
                         get: { store.isMultiSelectMode },
@@ -132,55 +134,61 @@ struct OpticalInspectorView: View {
             }
         }
     }
+}
 
-    // MARK: - Engine B: Metal Colored Mercury Controls
-    @ViewBuilder
-    private func mercuryControls(_ bindableStore: Bindable<SandboxStore>) -> some View {
+private struct MercuryControlsSection: View {
+    @Environment(SandboxStore.self) private var store
+
+    var body: some View {
+        @Bindable var bindableStore = store
         GroupBox("Colored Mercury Shader") {
             VStack(alignment: .leading, spacing: 10) {
-                sliderRow("Merge Radius (1/α)", value: bindableStore.mercuryConfig.mergeRadius, range: 2...95, format: "%.0f px")
-                sliderRow("Color Swirl Sharpness (β)", value: bindableStore.mercuryConfig.colorSwirlSharpness, range: 0.02...0.50, format: "%.2f")
-                sliderRow("Index of Refraction", value: bindableStore.mercuryConfig.indexOfRefraction, range: 1.10...2.42, format: "%.2f")
+                OpticalSliderRow("Merge Radius (1/α)", value: $bindableStore.mercuryConfig.mergeRadius, range: 2...95, format: "%.0f px")
+                OpticalSliderRow("Color Swirl Sharpness (β)", value: $bindableStore.mercuryConfig.colorSwirlSharpness, range: 0.02...0.50, format: "%.2f")
+                OpticalSliderRow("Index of Refraction", value: $bindableStore.mercuryConfig.indexOfRefraction, range: 1.10...2.42, format: "%.2f")
 
-                iorPresetChips { preset in
+                IORPresetChipsRow { preset in
                     store.mercuryConfig.indexOfRefraction = preset.value
                 }
 
-                sliderRow("Chromatic Dispersion", value: bindableStore.mercuryConfig.chromaticDispersion, range: 0.0...1.0, format: "%.0f%%", scale: 100)
-                sliderRow("Bevel Dome Depth", value: bindableStore.mercuryConfig.bevelHeight, range: 8...64, format: "%.0f px")
-                sliderRow("Glass Frost / Blur", value: bindableStore.mercuryConfig.glassFrost, range: 0.0...1.0, format: "%.0f%%", scale: 100)
+                OpticalSliderRow("Chromatic Dispersion", value: $bindableStore.mercuryConfig.chromaticDispersion, range: 0.0...1.0, format: "%.0f%%", scale: 100)
+                OpticalSliderRow("Bevel Dome Depth", value: $bindableStore.mercuryConfig.bevelHeight, range: 8...64, format: "%.0f px")
+                OpticalSliderRow("Glass Frost / Blur", value: $bindableStore.mercuryConfig.glassFrost, range: 0.0...1.0, format: "%.0f%%", scale: 100)
 
-                Toggle("Gyroscope Specular Tilt", isOn: bindableStore.mercuryConfig.gyroscopeLighting)
+                Toggle("Gyroscope Specular Tilt", isOn: $bindableStore.mercuryConfig.gyroscopeLighting)
                     .font(.caption.weight(.semibold))
 
                 if !store.mercuryConfig.gyroscopeLighting {
-                    sliderRow("Virtual Light Angle", value: bindableStore.mercuryConfig.manualLightAngleDegrees, range: 0...360, format: "%.0f°")
+                    OpticalSliderRow("Virtual Light Angle", value: $bindableStore.mercuryConfig.manualLightAngleDegrees, range: 0...360, format: "%.0f°")
                 }
             }
         }
     }
+}
 
-    // MARK: - Engine C: Metal Stained Glass Controls
-    @ViewBuilder
-    private func stainedControls(_ bindableStore: Bindable<SandboxStore>) -> some View {
+private struct StainedControlsSection: View {
+    @Environment(SandboxStore.self) private var store
+
+    var body: some View {
+        @Bindable var bindableStore = store
         GroupBox("Stained Glass Double Refraction") {
             VStack(alignment: .leading, spacing: 10) {
-                sliderRow("Beer-Lambert Density", value: bindableStore.stainedConfig.opticalDensity, range: 0.1...3.0, format: "%.2f")
-                sliderRow("Index of Refraction", value: bindableStore.stainedConfig.indexOfRefraction, range: 1.10...2.42, format: "%.2f")
+                OpticalSliderRow("Beer-Lambert Density", value: $bindableStore.stainedConfig.opticalDensity, range: 0.1...3.0, format: "%.2f")
+                OpticalSliderRow("Index of Refraction", value: $bindableStore.stainedConfig.indexOfRefraction, range: 1.10...2.42, format: "%.2f")
 
-                iorPresetChips { preset in
+                IORPresetChipsRow { preset in
                     store.stainedConfig.indexOfRefraction = preset.value
                 }
 
-                sliderRow("Chromatic Dispersion", value: bindableStore.stainedConfig.chromaticDispersion, range: 0.0...1.0, format: "%.0f%%", scale: 100)
-                sliderRow("Bevel Rim Width", value: bindableStore.stainedConfig.bevelHeight, range: 8...56, format: "%.0f px")
-                sliderRow("Shadow & Caustic Glow", value: bindableStore.stainedConfig.shadowCausticIntensity, range: 0.0...1.0, format: "%.0f%%", scale: 100)
+                OpticalSliderRow("Chromatic Dispersion", value: $bindableStore.stainedConfig.chromaticDispersion, range: 0.0...1.0, format: "%.0f%%", scale: 100)
+                OpticalSliderRow("Bevel Rim Width", value: $bindableStore.stainedConfig.bevelHeight, range: 8...56, format: "%.0f px")
+                OpticalSliderRow("Shadow & Caustic Glow", value: $bindableStore.stainedConfig.shadowCausticIntensity, range: 0.0...1.0, format: "%.0f%%", scale: 100)
 
-                Toggle("Gyroscope Specular Tilt", isOn: bindableStore.stainedConfig.gyroscopeLighting)
+                Toggle("Gyroscope Specular Tilt", isOn: $bindableStore.stainedConfig.gyroscopeLighting)
                     .font(.caption.weight(.semibold))
 
                 if !store.stainedConfig.gyroscopeLighting {
-                    sliderRow("Virtual Light Angle", value: bindableStore.stainedConfig.manualLightAngleDegrees, range: 0...360, format: "%.0f°")
+                    OpticalSliderRow("Virtual Light Angle", value: $bindableStore.stainedConfig.manualLightAngleDegrees, range: 0...360, format: "%.0f°")
                 }
 
                 if let selID = store.selectedElementID {
@@ -202,8 +210,12 @@ struct OpticalInspectorView: View {
             }
         }
     }
+}
 
-    private func iorPresetChips(onSelect: @escaping (IORPreset) -> Void) -> some View {
+private struct IORPresetChipsRow: View {
+    let onSelect: (IORPreset) -> Void
+
+    var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(IORPreset.allCases) { preset in
@@ -219,23 +231,33 @@ struct OpticalInspectorView: View {
             }
         }
     }
+}
 
-    private func sliderRow(
-        _ title: String,
-        value: Binding<Double>,
-        range: ClosedRange<Double>,
-        format: String,
-        scale: Double = 1.0
-    ) -> some View {
+private struct OpticalSliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let format: String
+    let scale: Double
+
+    init(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, format: String, scale: Double = 1.0) {
+        self.title = title
+        self._value = value
+        self.range = range
+        self.format = format
+        self.scale = scale
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(title).font(.caption.weight(.medium))
                 Spacer()
-                Text(String(format: format, value.wrappedValue * scale))
+                Text(String(format: format, value * scale))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Slider(value: value, in: range)
+            Slider(value: $value, in: range)
         }
     }
 }

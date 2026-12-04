@@ -13,7 +13,7 @@ struct SelectionRingOverlay: View {
         ZStack(alignment: .topTrailing) {
             if (isSelected || isMulti) && !store.isZenMode {
                 ElementShapeBuilder.shape(for: element, customShapes: store.customShapes)
-                    .strokeBorder(
+                    .stroke(
                         isMulti ? Color.mint : Color.white.opacity(0.85),
                         style: StrokeStyle(lineWidth: isMulti ? 2.2 : 1.4, dash: isWelded ? [] : [6, 4])
                     )
