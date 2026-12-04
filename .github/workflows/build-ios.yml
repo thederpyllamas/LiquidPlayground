@@ -1,0 +1,104 @@
+name: Build LiquidPlayground (iOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration
+        required: true
+        default: Debug
+        type: choice
+        options:
+          - Debug
+          - Release
+      xcode_version:
+        description: Xcode version (leave 'latest' to auto-select latest Xcode 27 or 26)
+        required: false
+        default: latest
+        type: string
+
+jobs:
+  build:
+    name: Build iOS (${{ inputs.configuration || 'Debug' }})
+    runs-on: macos-26
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest available Xcode (27 or 26)
+        run: |
+          REQUESTED="${{ inputs.xcode_version }}"
+          echo "Installed Xcode bundles:"
+          ls -d /Applications/Xcode*.app || true
+
+          SELECTED=""
+          if [ -n "$REQUESTED" ] && [ "$REQUESTED" != "latest" ]; then
+            if [ -d "/Applications/Xcode_${REQUESTED}.app" ]; then
+              SELECTED="/Applications/Xcode_${REQUESTED}.app"
+            fi
+          fi
+
+          if [ -z "$SELECTED" ]; then
+            # Prefer highest Xcode 27.x, then highest Xcode 26.x, then default Xcode.app
+            SELECTED=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$SELECTED" ]; then
+            SELECTED=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$SELECTED" ] && [ -d "/Applications/Xcode.app" ]; then
+            SELECTED="/Applications/Xcode.app"
+          fi
+
+          if [ -z "$SELECTED" ]; then
+            echo "Error: No Xcode installation found in /Applications"
+            exit 1
+          fi
+
+          echo "Selecting Xcode: $SELECTED"
+          sudo xcode-select -s "$SELECTED/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Build for iOS Simulator (arm64)
+        run: |
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devs in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["name"], d["udid"]))
+          candidates.sort(key=lambda x: (x[0], x[1]))
+          print(candidates[-1][2] if candidates else "")
+          ')
+
+          if [ -z "$SIM_ID" ]; then
+            echo "No iPhone simulator found; falling back to generic iOS Simulator destination."
+            DEST="generic/platform=iOS Simulator"
+          else
+            echo "Using iPhone Simulator UDID: $SIM_ID"
+            DEST="platform=iOS Simulator,id=$SIM_ID"
+          fi
+
+          xcodebuild \
+            -project LiquidPlayground.xcodeproj \
+            -scheme LiquidPlayground \
+            -configuration "${{ inputs.configuration || 'Debug' }}" \
+            -destination "$DEST" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Build for Generic iOS Device (arm64, unsigned)
+        run: |
+          xcodebuild \
+            -project LiquidPlayground.xcodeproj \
+            -scheme LiquidPlayground \
+            -configuration "${{ inputs.configuration || 'Debug' }}" \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
