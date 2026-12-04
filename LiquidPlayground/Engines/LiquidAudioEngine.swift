@@ -5,7 +5,7 @@ import Observation
 @MainActor
 @Observable
 final class LiquidAudioEngine {
-    private let dspState: OpaquePointer
+    nonisolated(unsafe) private let dspState: OpaquePointer
     private var audioEngine: AVAudioEngine?
     private var sourceNode: AVAudioSourceNode?
     private var reverbNode: AVAudioUnitReverb?
@@ -83,7 +83,7 @@ final class LiquidAudioEngine {
         )
 
         // Capture ONLY raw OpaquePointer inside audio render callback: zero ARC, zero Swift runtime, zero locks
-        let statePtr = dspState
+        nonisolated(unsafe) let statePtr = dspState
         let source = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
             let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
             guard let buf0 = abl.first, let leftPtr = buf0.mData?.assumingMemoryBound(to: Float.self) else {
