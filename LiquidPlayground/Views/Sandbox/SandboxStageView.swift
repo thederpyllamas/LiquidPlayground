@@ -29,7 +29,7 @@ struct SelectionRingOverlay: View {
                     }
                     if element.isLocked {
                         Image(systemName: "lock.fill")
-                            .foregroundStyle(.amber)
+                            .foregroundStyle(Color.amber)
                     }
                 }
                 .font(.caption2)
